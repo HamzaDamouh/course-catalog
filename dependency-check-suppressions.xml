@@ -10,14 +10,8 @@
               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
               xsi:schemaLocation="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.4.xsd
                                   https://dependency-check.github.io/DependencyCheck/dependency-suppression.1.4.xsd">
-  <suppress until="2027-06-30Z">
-    <notes><![CDATA[
-    CVE-2026-34479 vise Log4j1XmlLayout, classe du module log4j-1.2-api (pont Log4j 1 vers Log4j 2).
-    Ce module n'est pas présent dans le projet (vérifié avec mvn dependency:tree le 2026-12-01).
-    Le rattachement à log4j-api et log4j-core vient de la CPE cpe:2.3:a:apache:log4j,
-    commune à tous les modules Log4j. Faux positif, à réexaminer avant le 2027-06-30.
-    ]]></notes>
-    <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j-(api|core)@.*$</packageUrl>
-    <cve>CVE-2026-34479</cve>
-  </suppress>
+  <!--
+    La règle sur CVE-2026-34479 (log4j-1.2-api) a été retirée le 2026-12-01 :
+    Log4j 2.25.6 n'est plus dans l'intervalle de versions concerné.
+  -->
 </suppressions>

@@ -6,7 +6,7 @@
 
   <groupId>fr.etu.supplychain</groupId>
   <artifactId>course-catalog</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <packaging>jar</packaging>
 
   <name>course-catalog</name>
@@ -16,10 +16,10 @@
     <maven.compiler.release>11</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-    <!-- Versions figées en 2022 (Log4Shell corrigé en urgence, puis plus rien) -->
-    <jackson.version>2.13.3</jackson.version>
-    <commons-text.version>1.9</commons-text.version>
-    <log4j.version>2.17.2</log4j.version>
+    <!-- Remédiation du 2026-12-01 -->
+    <!-- Jackson : branche LTS 2.21, toutes les briques alignées par le BOM (snakeyaml 2.5 en transitif) -->
+    <jackson-bom.version>2.21.9</jackson-bom.version>
+    <log4j.version>2.25.6</log4j.version>
     <junit.version>5.8.2</junit.version>
 
     <!-- Outillage chaîne logicielle -->
@@ -29,24 +29,29 @@
     <cvss.seuil>7.0</cvss.seuil>
   </properties>
 
+  <dependencyManagement>
+    <dependencies>
+      <!-- Un seul numéro de version pour tous les modules Jackson -->
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson-bom.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
   <dependencies>
     <!-- JSON des réponses HTTP -->
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
-      <version>${jackson.version}</version>
     </dependency>
     <!-- Lecture des fichiers YAML (tire org.yaml:snakeyaml en transitif) -->
     <dependency>
       <groupId>com.fasterxml.jackson.dataformat</groupId>
       <artifactId>jackson-dataformat-yaml</artifactId>
-      <version>${jackson.version}</version>
-    </dependency>
-    <!-- Gabarit du message d'accueil (tire commons-lang3 en transitif) -->
-    <dependency>
-      <groupId>org.apache.commons</groupId>
-      <artifactId>commons-text</artifactId>
-      <version>${commons-text.version}</version>
     </dependency>
     <!-- Journalisation -->
     <dependency>
