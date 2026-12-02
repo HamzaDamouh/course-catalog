@@ -1,0 +1,3 @@
+name: course-catalog
+port: 8080
+welcome: "${name} : ${count} cours disponibles"

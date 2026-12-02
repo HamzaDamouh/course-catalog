@@ -1,0 +1,86 @@
+# Contrôle de la chaîne de dépendances : build + tests, SBOM CycloneDX,
+# analyse OWASP Dependency-Check avec blocage au-delà de CVSS 7.0.
+name: security-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # De nouvelles CVE sont publiées sans que notre code change :
+  # on relance l'analyse chaque lundi matin.
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Miroir des données NVD publié par le projet Dependency-Check.
+  # Utilisé seulement si le secret NVD_API_KEY n'est pas défini.
+  NVD_MIRROR: https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/nvdcve-{0}.json.gz
+
+jobs:
+  dependances:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Actions épinglées par empreinte de commit (recommandation OpenSSF Scorecard)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build, tests et SBOM
+        run: mvn -B -ntp verify
+
+      - name: Clé de cache NVD (une par jour)
+        id: date
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Restaurer la base NVD
+        id: nvd-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.dependency-check-data
+          key: nvd-${{ steps.date.outputs.day }}
+          restore-keys: nvd-
+
+      - name: Mettre à jour la base NVD
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [ -n "$NVD_API_KEY" ]; then
+            mvn -B -ntp dependency-check:update-only
+          else
+            echo "::warning::Secret NVD_API_KEY absent, utilisation du miroir Dependency-Check"
+            mvn -B -ntp dependency-check:update-only "-DnvdDatafeedUrl=$NVD_MIRROR"
+          fi
+
+      # Sauvegarde explicite AVANT l'analyse : si l'analyse fait échouer le job,
+      # la base téléchargée est quand même conservée pour les exécutions suivantes.
+      - name: Sauvegarder la base NVD
+        if: steps.nvd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.dependency-check-data
+          key: nvd-${{ steps.date.outputs.day }}
+
+      - name: Analyse des dépendances (échec si CVSS >= 7.0)
+        run: mvn -B -ntp dependency-check:check -DautoUpdate=false
+
+      - name: Archiver SBOM et rapports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-et-rapports
+          path: |
+            target/bom.json
+            target/dependency-check-report.html
+            target/dependency-check-report.json
+          if-no-files-found: warn
+          retention-days: 30

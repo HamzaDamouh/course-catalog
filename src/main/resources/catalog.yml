@@ -1,0 +1,25 @@
+courses:
+  - code: SEC701
+    title: Sécurité de la chaîne logicielle
+    ects: 5
+    semester: 7
+  - code: SEC702
+    title: Cryptographie appliquée
+    ects: 5
+    semester: 7
+  - code: DEV703
+    title: Intégration et déploiement continus
+    ects: 4
+    semester: 7
+  - code: NET704
+    title: Sécurité des réseaux
+    ects: 5
+    semester: 7
+  - code: SEC801
+    title: Audit et tests d'intrusion
+    ects: 6
+    semester: 8
+  - code: DEV802
+    title: Architecture logicielle
+    ects: 4
+    semester: 8

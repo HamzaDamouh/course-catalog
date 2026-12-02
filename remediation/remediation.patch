@@ -1,0 +1,131 @@
+diff --git a/dependency-check-suppressions.xml b/dependency-check-suppressions.xml
+index 8795865..4524afb 100644
+--- a/dependency-check-suppressions.xml
++++ b/dependency-check-suppressions.xml
+@@ -10,14 +10,8 @@
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+               xsi:schemaLocation="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.4.xsd
+                                   https://dependency-check.github.io/DependencyCheck/dependency-suppression.1.4.xsd">
+-  <suppress until="2027-06-30Z">
+-    <notes><![CDATA[
+-    CVE-2026-34479 vise Log4j1XmlLayout, classe du module log4j-1.2-api (pont Log4j 1 vers Log4j 2).
+-    Ce module n'est pas présent dans le projet (vérifié avec mvn dependency:tree le 2026-12-01).
+-    Le rattachement à log4j-api et log4j-core vient de la CPE cpe:2.3:a:apache:log4j,
+-    commune à tous les modules Log4j. Faux positif, à réexaminer avant le 2027-06-30.
+-    ]]></notes>
+-    <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j-(api|core)@.*$</packageUrl>
+-    <cve>CVE-2026-34479</cve>
+-  </suppress>
++  <!--
++    La règle sur CVE-2026-34479 (log4j-1.2-api) a été retirée le 2026-12-01 :
++    Log4j 2.25.6 n'est plus dans l'intervalle de versions concerné.
++  -->
+ </suppressions>
+diff --git a/pom.xml b/pom.xml
+index f14e953..303a11d 100644
+--- a/pom.xml
++++ b/pom.xml
+@@ -6,7 +6,7 @@
+ 
+   <groupId>fr.etu.supplychain</groupId>
+   <artifactId>course-catalog</artifactId>
+-  <version>1.0.0</version>
++  <version>1.1.0</version>
+   <packaging>jar</packaging>
+ 
+   <name>course-catalog</name>
+@@ -16,10 +16,10 @@
+     <maven.compiler.release>11</maven.compiler.release>
+     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+ 
+-    <!-- Versions figées en 2022 (Log4Shell corrigé en urgence, puis plus rien) -->
+-    <jackson.version>2.13.3</jackson.version>
+-    <commons-text.version>1.9</commons-text.version>
+-    <log4j.version>2.17.2</log4j.version>
++    <!-- Remédiation du 2026-12-01 -->
++    <!-- Jackson : branche LTS 2.21, toutes les briques alignées par le BOM (snakeyaml 2.5 en transitif) -->
++    <jackson-bom.version>2.21.9</jackson-bom.version>
++    <log4j.version>2.25.6</log4j.version>
+     <junit.version>5.8.2</junit.version>
+ 
+     <!-- Outillage chaîne logicielle -->
+@@ -29,24 +29,29 @@
+     <cvss.seuil>7.0</cvss.seuil>
+   </properties>
+ 
++  <dependencyManagement>
++    <dependencies>
++      <!-- Un seul numéro de version pour tous les modules Jackson -->
++      <dependency>
++        <groupId>com.fasterxml.jackson</groupId>
++        <artifactId>jackson-bom</artifactId>
++        <version>${jackson-bom.version}</version>
++        <type>pom</type>
++        <scope>import</scope>
++      </dependency>
++    </dependencies>
++  </dependencyManagement>
++
+   <dependencies>
+     <!-- JSON des réponses HTTP -->
+     <dependency>
+       <groupId>com.fasterxml.jackson.core</groupId>
+       <artifactId>jackson-databind</artifactId>
+-      <version>${jackson.version}</version>
+     </dependency>
+     <!-- Lecture des fichiers YAML (tire org.yaml:snakeyaml en transitif) -->
+     <dependency>
+       <groupId>com.fasterxml.jackson.dataformat</groupId>
+       <artifactId>jackson-dataformat-yaml</artifactId>
+-      <version>${jackson.version}</version>
+-    </dependency>
+-    <!-- Gabarit du message d'accueil (tire commons-lang3 en transitif) -->
+-    <dependency>
+-      <groupId>org.apache.commons</groupId>
+-      <artifactId>commons-text</artifactId>
+-      <version>${commons-text.version}</version>
+     </dependency>
+     <!-- Journalisation -->
+     <dependency>
+diff --git a/src/main/java/fr/etu/catalog/WelcomeMessage.java b/src/main/java/fr/etu/catalog/WelcomeMessage.java
+index 4c208e7..03d4c88 100644
+--- a/src/main/java/fr/etu/catalog/WelcomeMessage.java
++++ b/src/main/java/fr/etu/catalog/WelcomeMessage.java
+@@ -1,21 +1,33 @@
+ package fr.etu.catalog;
+ 
+-import org.apache.commons.text.StringSubstitutor;
+-
+ import java.util.Map;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
+ 
+ /**
+  * Construit le message d'accueil à partir d'un gabarit du type
+  * "${name} : ${count} cours disponibles".
+  *
+- * Seul usage de commons-text dans tout le projet.
++ * Remplace commons-text (une seule utilisation dans le projet) par une
++ * substitution simple : pas de valeurs par défaut (${x:-y}), pas d'échappement
++ * ($${x}), pas de lookups (${sys:...}). Une variable inconnue reste inchangée.
+  */
+ public final class WelcomeMessage {
+ 
++    private static final Pattern VARIABLE = Pattern.compile("\\$\\{([A-Za-z0-9_.-]+)}");
++
+     private WelcomeMessage() {
+     }
+ 
+     public static String render(String template, Map<String, ?> values) {
+-        return new StringSubstitutor(values).replace(template);
++        Matcher matcher = VARIABLE.matcher(template);
++        StringBuilder out = new StringBuilder();
++        while (matcher.find()) {
++            Object value = values.get(matcher.group(1));
++            String replacement = value != null ? String.valueOf(value) : matcher.group();
++            matcher.appendReplacement(out, Matcher.quoteReplacement(replacement));
++        }
++        matcher.appendTail(out);
++        return out.toString();
+     }
+ }

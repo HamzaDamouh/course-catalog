@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>fr.etu.supplychain</groupId>
+  <artifactId>course-catalog</artifactId>
+  <version>1.1.0</version>
+  <packaging>jar</packaging>
+
+  <name>course-catalog</name>
+  <description>Service REST de catalogue de cours - cas d'étude sur la chaîne de dépendances</description>
+
+  <properties>
+    <maven.compiler.release>11</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+    <!-- Remédiation du 2026-12-01 -->
+    <!-- Jackson : branche LTS 2.21, toutes les briques alignées par le BOM (snakeyaml 2.5 en transitif) -->
+    <jackson-bom.version>2.21.9</jackson-bom.version>
+    <log4j.version>2.25.6</log4j.version>
+    <junit.version>5.8.2</junit.version>
+
+    <!-- Outillage chaîne logicielle -->
+    <cyclonedx.version>2.9.3</cyclonedx.version>
+    <dependency-check.version>13.0.0</dependency-check.version>
+    <!-- Le build échoue dès qu'une vulnérabilité a un score CVSS >= 7.0 -->
+    <cvss.seuil>7.0</cvss.seuil>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- Un seul numéro de version pour tous les modules Jackson -->
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson-bom.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- JSON des réponses HTTP -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <!-- Lecture des fichiers YAML (tire org.yaml:snakeyaml en transitif) -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
+    </dependency>
+    <!-- Journalisation -->
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-api</artifactId>
+      <version>${log4j.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-core</artifactId>
+      <version>${log4j.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.3</version>
+      </plugin>
+
+      <!-- mvn exec:java  -> lance l'API sur http://localhost:8080 -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <configuration>
+          <mainClass>fr.etu.catalog.App</mainClass>
+        </configuration>
+      </plugin>
+
+      <!-- SBOM CycloneDX : target/bom.json, produit à chaque "mvn package" -->
+      <plugin>
+        <groupId>org.cyclonedx</groupId>
+        <artifactId>cyclonedx-maven-plugin</artifactId>
+        <version>${cyclonedx.version}</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>makeAggregateBom</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <projectType>application</projectType>
+          <schemaVersion>1.6</schemaVersion>
+          <outputFormat>json</outputFormat>
+          <outputName>bom</outputName>
+        </configuration>
+      </plugin>
+
+      <!--
+        OWASP Dependency-Check : volontairement NON rattaché au cycle de vie.
+        On le lance explicitement (mvn dependency-check:check) pour que
+        "mvn verify" reste rapide et utilisable hors ligne.
+      -->
+      <plugin>
+        <groupId>org.owasp</groupId>
+        <artifactId>dependency-check-maven</artifactId>
+        <version>${dependency-check.version}</version>
+        <configuration>
+          <failBuildOnCVSS>${cvss.seuil}</failBuildOnCVSS>
+          <formats>
+            <format>HTML</format>
+            <format>JSON</format>
+          </formats>
+          <suppressionFiles>
+            <suppressionFile>${project.basedir}/dependency-check-suppressions.xml</suppressionFile>
+          </suppressionFiles>
+          <!-- Clé NVD lue dans l'environnement, jamais écrite dans le dépôt -->
+          <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+          <!-- Base locale hors de ~/.m2 pour pouvoir la mettre en cache séparément en CI -->
+          <dataDirectory>${user.home}/.dependency-check-data</dataDirectory>
+          <!-- Analyseurs inutiles pour un projet Java, ou nécessitant un compte (OSS Index) -->
+          <ossIndexAnalyzerEnabled>false</ossIndexAnalyzerEnabled>
+          <retireJsAnalyzerEnabled>false</retireJsAnalyzerEnabled>
+          <nodeAnalyzerEnabled>false</nodeAnalyzerEnabled>
+          <nodeAuditAnalyzerEnabled>false</nodeAuditAnalyzerEnabled>
+          <assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

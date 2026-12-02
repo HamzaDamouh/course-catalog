@@ -1,0 +1,34 @@
+Arbre des dépendances attendu (mvn dependency:tree), sous-arbre de test abrégé.
+
+=== Version initiale (pom.xml, 1.0.0) ===
+
+fr.etu.supplychain:course-catalog:jar:1.0.0
++- com.fasterxml.jackson.core:jackson-databind:jar:2.13.3:compile
+|  +- com.fasterxml.jackson.core:jackson-annotations:jar:2.13.3:compile
+|  \- com.fasterxml.jackson.core:jackson-core:jar:2.13.3:compile
++- com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:jar:2.13.3:compile
+|  \- org.yaml:snakeyaml:jar:1.30:compile                 <- transitive, 7 CVE
++- org.apache.commons:commons-text:jar:1.9:compile        <- directe, CVE-2022-42889 (9.8)
+|  \- org.apache.commons:commons-lang3:jar:3.11:compile    <- transitive, 1 CVE
++- org.apache.logging.log4j:log4j-api:jar:2.17.2:compile
++- org.apache.logging.log4j:log4j-core:jar:2.17.2:compile
+\- org.junit.jupiter:junit-jupiter:jar:5.8.2:test         (portée test : non analysée, non livrée)
+   \- ...
+
+5 dépendances directes + 4 transitives = 9 composants livrés.
+
+=== Après remédiation (remediation/pom-corrige.xml, 1.1.0) ===
+
+fr.etu.supplychain:course-catalog:jar:1.1.0
++- com.fasterxml.jackson.core:jackson-databind:jar:2.21.9:compile
+|  +- com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
+|  \- com.fasterxml.jackson.core:jackson-core:jar:2.21.9:compile
++- com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:jar:2.21.9:compile
+|  \- org.yaml:snakeyaml:jar:2.5:compile
++- org.apache.logging.log4j:log4j-api:jar:2.25.6:compile
++- org.apache.logging.log4j:log4j-core:jar:2.25.6:compile
+\- org.junit.jupiter:junit-jupiter:jar:5.8.2:test
+   \- ...
+
+4 dépendances directes + 3 transitives = 7 composants livrés
+(commons-text et commons-lang3 ont disparu ; jackson-annotations suit la numérotation 2.21 sans correctif depuis 2.20).
