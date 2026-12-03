@@ -1,25 +1,25 @@
 courses:
-  - code: SEC701
-    title: Sécurité de la chaîne logicielle
+  - code: SEC
+    title: Sécurité Logiciel
     ects: 5
-    semester: 7
-  - code: SEC702
+    semester: 5
+  - code: PIP
     title: Cryptographie appliquée
     ects: 5
-    semester: 7
-  - code: DEV703
-    title: Intégration et déploiement continus
+    semester: 5
+  - code: PSEC
+    title: Politique Sécurité
     ects: 4
-    semester: 7
-  - code: NET704
-    title: Sécurité des réseaux
+    semester: 5
+  - code: ORCH
+    title: Orchestration de Service de Données
     ects: 5
-    semester: 7
-  - code: SEC801
-    title: Audit et tests d'intrusion
+    semester: 5
+  - code: ML
+    title: Machine Learning
     ects: 6
-    semester: 8
-  - code: DEV802
-    title: Architecture logicielle
+    semester: 6
+  - code: BI
+    title: Business Intelligence
     ects: 4
-    semester: 8
+    semester: 6

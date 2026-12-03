@@ -130,7 +130,6 @@
           <suppressionFiles>
             <suppressionFile>${project.basedir}/dependency-check-suppressions.xml</suppressionFile>
           </suppressionFiles>
-          <!-- Clé NVD lue dans l'environnement, jamais écrite dans le dépôt -->
           <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
           <!-- Base locale hors de ~/.m2 pour pouvoir la mettre en cache séparément en CI -->
           <dataDirectory>${user.home}/.dependency-check-data</dataDirectory>

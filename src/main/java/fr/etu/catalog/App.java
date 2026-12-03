@@ -5,10 +5,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.util.Map;
 
-/**
- * Point d'entrée : charge la configuration et le catalogue, puis démarre l'API.
- * La variable d'environnement PORT remplace le port configuré (utile en démo).
- */
+
 public final class App {
 
     private static final Logger LOG = LogManager.getLogger(App.class);

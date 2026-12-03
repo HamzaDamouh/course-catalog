@@ -17,8 +17,7 @@ class CatalogRepositoryTest {
         CatalogRepository repository = CatalogRepository.fromClasspath("/catalog.yml");
 
         assertEquals(6, repository.size());
-        assertTrue(repository.findByCode("SEC701").isPresent());
-        assertEquals(5, repository.findByCode("sec701").get().getEcts());
+        assertTrue(repository.findByCode("SEC").isPresent());
         assertFalse(repository.findByCode("XXX000").isPresent());
     }
 

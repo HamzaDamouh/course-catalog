@@ -6,9 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Catalogue en mémoire, chargé depuis un fichier YAML.
- */
+
 public final class CatalogRepository {
 
     private final List<Course> courses;

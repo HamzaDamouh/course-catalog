@@ -1,8 +1,6 @@
 package fr.etu.catalog;
 
-/**
- * Un cours du catalogue (unité d'enseignement).
- */
+
 public class Course {
 
     private String code;

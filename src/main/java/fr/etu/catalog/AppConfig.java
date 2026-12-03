@@ -2,9 +2,7 @@ package fr.etu.catalog;
 
 import java.io.IOException;
 
-/**
- * Configuration lue dans application.yml.
- */
+
 public class AppConfig {
 
     private String name = "course-catalog";

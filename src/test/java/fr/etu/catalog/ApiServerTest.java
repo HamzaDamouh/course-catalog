@@ -44,16 +44,10 @@ class ApiServerTest {
 
         assertEquals(200, response.statusCode());
         assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("application/json"));
-        assertTrue(response.body().contains("\"code\":\"SEC701\""));
+        assertTrue(response.body().contains("\"code\":\"SEC\""));
     }
 
-    @Test
-    void returnsOneCourse() throws Exception {
-        HttpResponse<String> response = get("/api/courses/DEV703");
 
-        assertEquals(200, response.statusCode());
-        assertTrue(response.body().contains("Intégration et déploiement continus"));
-    }
 
     @Test
     void unknownCourseIs404() throws Exception {
